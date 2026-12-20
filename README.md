@@ -243,6 +243,7 @@ pct enter <CTID>
 | `bash harness/run.sh` (Mock-Harness) | **221 passed** – CLI/Validierung, Happy Path, Storage/Template-Wahl (arch-bewusst), Idempotenz, `--force`, `--update` (Port-Erhalt), `--status`, `--uninstall`, DNS-Fallback, Fehlerkette, explizite Optionen, belegte IDs |
 | `bash -n` / `shellcheck -S warning install/vereinsradar.sh` | grün |
 | Live-Portal-Smoke-Test | `VR + Ort Tauberbischofsheim + BW` → 100 Treffer (gekappt), `Schlagwort „Aero Club“` → 100 Treffer, Parsing ok |
+| **Live-Lauf auf Proxmox VE** | **CT 124 auf ProxSmartHome, `http://10.120.1.45:8793`** – Installer mit `SOURCE_TARBALL_URL` (lokaler Tarball, da GitHub-Repo noch nicht angelegt), `--status`, `--update` (Daten/Port erhalten), Reboot-Test (`onboot=1`, nach 2 Versuchen HEALTHY), Live-Suche (100 Treffer, gekappt), Gerichtsfinder PLZ 97941 → Amtsgericht Mannheim (Telefon 0621/292-0), Demo-Daten, Playwright 390 px ohne Console-Fehler. Danach DB zurückgesetzt → frische Instanz wartet auf Admin-Passwort |
 | Playwright Mobile | **60/60 Checks grün** – 6 Breiten (320/360/375/390/414/430 px) × 9 Routen inkl. Login-Screen & Detail-Drawer; kein horizontales Scrollen, Inputs ≥ 16 px, keine Console-/Page-Errors; Desktop-Sichtprüfung 1280 px |
 
 Tests selbst ausführen (Backend):
