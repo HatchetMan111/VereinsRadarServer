@@ -1,0 +1,32 @@
+[Unit]
+Description=VereinsRadar – Vereinsregister-Recherche für Deutschland
+Documentation=https://github.com/HatchetMan111/VereinsRadarServer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=vereinsradar
+Group=vereinsradar
+WorkingDirectory=/opt/vereinsradar/backend
+EnvironmentFile=/opt/vereinsradar/.env.runtime
+ExecStart=/opt/vereinsradar/.venv/bin/uvicorn vereinsradar.main:app --host 0.0.0.0 --port ${VR_PORT} --proxy-headers --no-server-header
+Restart=always
+RestartSec=3
+TimeoutStopSec=20
+
+# Härtung (Upstream-Empfehlung für unprivilegierte Dienste)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/vereinsradar
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

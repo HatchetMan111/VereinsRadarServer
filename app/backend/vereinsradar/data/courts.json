@@ -1,0 +1,606 @@
+[
+ {
+  "value": "",
+  "label": "alle"
+ },
+ {
+  "value": "R3101",
+  "label": "Aachen"
+ },
+ {
+  "value": "Y1201",
+  "label": "Altenburg"
+ },
+ {
+  "value": "D3101",
+  "label": "Amberg"
+ },
+ {
+  "value": "D3201",
+  "label": "Ansbach"
+ },
+ {
+  "value": "Y1101",
+  "label": "Apolda"
+ },
+ {
+  "value": "R1901",
+  "label": "Arnsberg"
+ },
+ {
+  "value": "Y1102",
+  "label": "Arnstadt"
+ },
+ {
+  "value": "Y1303",
+  "label": "Arnstadt Zweigstelle Ilmenau"
+ },
+ {
+  "value": "D4102",
+  "label": "Aschaffenburg"
+ },
+ {
+  "value": "D2102",
+  "label": "Augsburg"
+ },
+ {
+  "value": "P3101",
+  "label": "Aurich"
+ },
+ {
+  "value": "M1305",
+  "label": "Bad Hersfeld"
+ },
+ {
+  "value": "M1202",
+  "label": "Bad Homburg v.d.H."
+ },
+ {
+  "value": "T2101",
+  "label": "Bad Kreuznach"
+ },
+ {
+  "value": "R2108",
+  "label": "Bad Oeynhausen"
+ },
+ {
+  "value": "Y1301",
+  "label": "Bad Salzungen"
+ },
+ {
+  "value": "D4201",
+  "label": "Bamberg"
+ },
+ {
+  "value": "D4301",
+  "label": "Bayreuth"
+ },
+ {
+  "value": "F1103",
+  "label": "Berlin (Charlottenburg)"
+ },
+ {
+  "value": "R2101",
+  "label": "Bielefeld"
+ },
+ {
+  "value": "R2201",
+  "label": "Bochum"
+ },
+ {
+  "value": "R3201",
+  "label": "Bonn"
+ },
+ {
+  "value": "P1103",
+  "label": "Braunschweig"
+ },
+ {
+  "value": "H1101",
+  "label": "Bremen"
+ },
+ {
+  "value": "U1206",
+  "label": "Chemnitz"
+ },
+ {
+  "value": "D4401",
+  "label": "Coburg"
+ },
+ {
+  "value": "R2707",
+  "label": "Coesfeld"
+ },
+ {
+  "value": "G1103",
+  "label": "Cottbus"
+ },
+ {
+  "value": "M1103",
+  "label": "Darmstadt"
+ },
+ {
+  "value": "D2201",
+  "label": "Deggendorf"
+ },
+ {
+  "value": "R2402",
+  "label": "Dortmund"
+ },
+ {
+  "value": "U1104",
+  "label": "Dresden"
+ },
+ {
+  "value": "R1202",
+  "label": "Duisburg"
+ },
+ {
+  "value": "R3103",
+  "label": "Düren"
+ },
+ {
+  "value": "R1101",
+  "label": "Düsseldorf"
+ },
+ {
+  "value": "Y1105",
+  "label": "Eisenach"
+ },
+ {
+  "value": "Y1106",
+  "label": "Erfurt"
+ },
+ {
+  "value": "M1602",
+  "label": "Eschwege"
+ },
+ {
+  "value": "R2503",
+  "label": "Essen"
+ },
+ {
+  "value": "X1112",
+  "label": "Flensburg"
+ },
+ {
+  "value": "M1201",
+  "label": "Frankfurt am Main"
+ },
+ {
+  "value": "G1207",
+  "label": "Frankfurt (Oder)"
+ },
+ {
+  "value": "B1204",
+  "label": "Freiburg"
+ },
+ {
+  "value": "M1405",
+  "label": "Friedberg"
+ },
+ {
+  "value": "M1603",
+  "label": "Fritzlar"
+ },
+ {
+  "value": "M1301",
+  "label": "Fulda"
+ },
+ {
+  "value": "D3304",
+  "label": "Fürth"
+ },
+ {
+  "value": "R2507",
+  "label": "Gelsenkirchen"
+ },
+ {
+  "value": "Y1203",
+  "label": "Gera"
+ },
+ {
+  "value": "M1406",
+  "label": "Gießen"
+ },
+ {
+  "value": "Y1108",
+  "label": "Gotha"
+ },
+ {
+  "value": "P2204",
+  "label": "Göttingen"
+ },
+ {
+  "value": "Y1205",
+  "label": "Greiz"
+ },
+ {
+  "value": "R2103",
+  "label": "Gütersloh"
+ },
+ {
+  "value": "R2602",
+  "label": "Hagen"
+ },
+ {
+  "value": "K1101",
+  "label": "Hamburg"
+ },
+ {
+  "value": "R2404",
+  "label": "Hamm"
+ },
+ {
+  "value": "M1502",
+  "label": "Hanau"
+ },
+ {
+  "value": "P2305",
+  "label": "Hannover"
+ },
+ {
+  "value": "Y1109",
+  "label": "Heilbad Heiligenstadt"
+ },
+ {
+  "value": "Y1302",
+  "label": "Hildburghausen"
+ },
+ {
+  "value": "P2408",
+  "label": "Hildesheim"
+ },
+ {
+  "value": "D4501",
+  "label": "Hof"
+ },
+ {
+  "value": "V1102",
+  "label": "Homburg"
+ },
+ {
+  "value": "D5701",
+  "label": "Ingolstadt"
+ },
+ {
+  "value": "R2604",
+  "label": "Iserlohn"
+ },
+ {
+  "value": "Y1206",
+  "label": "Jena"
+ },
+ {
+  "value": "T3201",
+  "label": "Kaiserslautern"
+ },
+ {
+  "value": "M1607",
+  "label": "Kassel"
+ },
+ {
+  "value": "D2304",
+  "label": "Kempten (Allgäu)"
+ },
+ {
+  "value": "X1517",
+  "label": "Kiel"
+ },
+ {
+  "value": "R1304",
+  "label": "Kleve"
+ },
+ {
+  "value": "T2210",
+  "label": "Koblenz"
+ },
+ {
+  "value": "R3306",
+  "label": "Köln"
+ },
+ {
+  "value": "M1203",
+  "label": "Königstein"
+ },
+ {
+  "value": "M1608",
+  "label": "Korbach"
+ },
+ {
+  "value": "R1402",
+  "label": "Krefeld"
+ },
+ {
+  "value": "T3304",
+  "label": "Landau"
+ },
+ {
+  "value": "D2404",
+  "label": "Landshut"
+ },
+ {
+  "value": "R1105",
+  "label": "Langenfeld"
+ },
+ {
+  "value": "V1103",
+  "label": "Lebach"
+ },
+ {
+  "value": "U1308",
+  "label": "Leipzig"
+ },
+ {
+  "value": "R2307",
+  "label": "Lemgo"
+ },
+ {
+  "value": "M1706",
+  "label": "Limburg"
+ },
+ {
+  "value": "X1721",
+  "label": "Lübeck"
+ },
+ {
+  "value": "T3104",
+  "label": "Ludwigshafen a.Rhein (Ludwigshafen)"
+ },
+ {
+  "value": "P2507",
+  "label": "Lüneburg"
+ },
+ {
+  "value": "T2304",
+  "label": "Mainz"
+ },
+ {
+  "value": "B1601",
+  "label": "Mannheim"
+ },
+ {
+  "value": "M1809",
+  "label": "Marburg"
+ },
+ {
+  "value": "Y1304",
+  "label": "Meiningen"
+ },
+ {
+  "value": "D2505",
+  "label": "Memmingen"
+ },
+ {
+  "value": "V1104",
+  "label": "Merzig"
+ },
+ {
+  "value": "R1504",
+  "label": "Mönchengladbach"
+ },
+ {
+  "value": "T2214",
+  "label": "Montabaur"
+ },
+ {
+  "value": "Y1110",
+  "label": "Mühlhausen"
+ },
+ {
+  "value": "D2601",
+  "label": "München"
+ },
+ {
+  "value": "R2713",
+  "label": "Münster"
+ },
+ {
+  "value": "N1105",
+  "label": "Neubrandenburg"
+ },
+ {
+  "value": "V1105",
+  "label": "Neunkirchen"
+ },
+ {
+  "value": "G1309",
+  "label": "Neuruppin"
+ },
+ {
+  "value": "R1102",
+  "label": "Neuss"
+ },
+ {
+  "value": "Y1111",
+  "label": "Nordhausen"
+ },
+ {
+  "value": "D3310",
+  "label": "Nürnberg"
+ },
+ {
+  "value": "M1114",
+  "label": "Offenbach am Main"
+ },
+ {
+  "value": "P3210",
+  "label": "Oldenburg (Oldenburg)"
+ },
+ {
+  "value": "P3313",
+  "label": "Osnabrück"
+ },
+ {
+  "value": "V1107",
+  "label": "Ottweiler"
+ },
+ {
+  "value": "R2809",
+  "label": "Paderborn"
+ },
+ {
+  "value": "D2803",
+  "label": "Passau"
+ },
+ {
+  "value": "X1321",
+  "label": "Pinneberg"
+ },
+ {
+  "value": "Y1209",
+  "label": "Pößneck"
+ },
+ {
+  "value": "Y1208",
+  "label": "Pößneck Zweigstelle Bad Lobenstein"
+ },
+ {
+  "value": "G1312",
+  "label": "Potsdam"
+ },
+ {
+  "value": "R2204",
+  "label": "Recklinghausen"
+ },
+ {
+  "value": "D3410",
+  "label": "Regensburg"
+ },
+ {
+  "value": "N1206",
+  "label": "Rostock"
+ },
+ {
+  "value": "Y1210",
+  "label": "Rudolstadt"
+ },
+ {
+  "value": "V1109",
+  "label": "Saarbrücken"
+ },
+ {
+  "value": "V1110",
+  "label": "Saarlouis"
+ },
+ {
+  "value": "D4608",
+  "label": "Schweinfurt"
+ },
+ {
+  "value": "N1308",
+  "label": "Schwerin"
+ },
+ {
+  "value": "R3208",
+  "label": "Siegburg"
+ },
+ {
+  "value": "R2909",
+  "label": "Siegen"
+ },
+ {
+  "value": "Y1112",
+  "label": "Sömmerda"
+ },
+ {
+  "value": "Y1113",
+  "label": "Sondershausen"
+ },
+ {
+  "value": "Y1307",
+  "label": "Sonneberg"
+ },
+ {
+  "value": "P2106",
+  "label": "Stadthagen"
+ },
+ {
+  "value": "Y1214",
+  "label": "Stadtroda"
+ },
+ {
+  "value": "R2706",
+  "label": "Steinfurt"
+ },
+ {
+  "value": "W1215",
+  "label": "Stendal"
+ },
+ {
+  "value": "V1111",
+  "label": "St. Ingbert (St Ingbert)"
+ },
+ {
+  "value": "N1209",
+  "label": "Stralsund"
+ },
+ {
+  "value": "D3413",
+  "label": "Straubing"
+ },
+ {
+  "value": "B2609",
+  "label": "Stuttgart"
+ },
+ {
+  "value": "V1112",
+  "label": "St. Wendel (St Wendel)"
+ },
+ {
+  "value": "Y1308",
+  "label": "Suhl"
+ },
+ {
+  "value": "P2613",
+  "label": "Tostedt"
+ },
+ {
+  "value": "D2910",
+  "label": "Traunstein"
+ },
+ {
+  "value": "B2805",
+  "label": "Ulm"
+ },
+ {
+  "value": "V1115",
+  "label": "Völklingen"
+ },
+ {
+  "value": "P2716",
+  "label": "Walsrode"
+ },
+ {
+  "value": "D3508",
+  "label": "Weiden i. d. OPf."
+ },
+ {
+  "value": "Y1114",
+  "label": "Weimar"
+ },
+ {
+  "value": "M1710",
+  "label": "Wetzlar"
+ },
+ {
+  "value": "M1906",
+  "label": "Wiesbaden"
+ },
+ {
+  "value": "T2408",
+  "label": "Wittlich"
+ },
+ {
+  "value": "R1608",
+  "label": "Wuppertal"
+ },
+ {
+  "value": "D4708",
+  "label": "Würzburg"
+ },
+ {
+  "value": "T3403",
+  "label": "Zweibrücken"
+ }
+]
