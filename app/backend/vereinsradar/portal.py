@@ -58,6 +58,16 @@ PORTAL_SEARCH_URL = config.PORTAL_BASE + "/rp_web/erweitertesuche/welcome.xhtml"
 
 COURTS: list[dict[str, str]] = json.loads((DATA_DIR / "courts.json").read_text(encoding="utf-8"))
 COURT_CODES = {c["value"] for c in COURTS if c["value"]}
+COURT_CODE_BY_NAME: dict[str, str] = {}
+for _court in COURTS:
+    if _court.get("value"):
+        COURT_CODE_BY_NAME[f"amtsgericht {_court['label']}".casefold()] = _court["value"]
+        COURT_CODE_BY_NAME[_court["label"].casefold()] = _court["value"]
+
+
+def court_code_for(court_name: str) -> str:
+    """Liefert den Portal-Select-Wert zu einem Gerichtsnamen ('Amtsgericht Mannheim')."""
+    return COURT_CODE_BY_NAME.get(_clean(court_name).casefold(), "")
 
 
 class PortalError(Exception):
@@ -408,75 +418,197 @@ class PortalClient:
                     time.sleep(0.8 * (attempt + 1))
         raise PortalUnavailableError(f"Netzwerkfehler zum Registerportal: {last_error}") from last_error
 
+    def _open_results(self, session: requests.Session, params: dict[str, Any]) -> Any:
+        """Durchläuft Startseite → erweiterte Suche → Suchergebnis und liefert die Antwort."""
+        try:
+            response = self._request(session, "GET", self.base_url + "/", timeout=self.timeout)
+        except requests.RequestException as exc:
+            raise _TransientPortalError(str(exc)) from exc
+        if response.status_code >= 500:
+            raise _TransientPortalError(f"HTTP {response.status_code}")
+        if response.status_code != 200:
+            raise PortalUnavailableError(f"Registerportal nicht erreichbar (HTTP {response.status_code}).")
+        soup = BeautifulSoup(response.text, "html.parser")
+        nav_form = soup.find("form", {"name": "naviForm"})
+        if nav_form is None:
+            raise PortalFormatError("Navigationsformular des Registerportals nicht gefunden.")
+
+        nav_data = collect_form_defaults(nav_form)
+        nav_data["naviForm:erweiterteSucheLink"] = "naviForm:erweiterteSucheLink"
+        nav_data["target"] = "erweiterteSucheLink"
+        welcome_url = self.base_url + "/rp_web/welcome.xhtml"
+        try:
+            response2 = self._request(
+                session,
+                "POST",
+                welcome_url,
+                data=nav_data,
+                headers={"Referer": response.url, "Origin": self.base_url},
+                timeout=self.timeout,
+            )
+        except requests.RequestException as exc:
+            raise _TransientPortalError(str(exc)) from exc
+        if response2.status_code >= 500:
+            raise _TransientPortalError(f"HTTP {response2.status_code}")
+        if response2.status_code != 200:
+            raise PortalUnavailableError(
+                f"Erweiterte Suche nicht erreichbar (HTTP {response2.status_code})."
+            )
+        if "Sitzungshinweis" in response2.text and "form:schlagwoerter" not in response2.text:
+            raise PortalUnavailableError("Das Registerportal hat die Sitzung verworfen. Bitte erneut versuchen.")
+
+        form_soup = BeautifulSoup(response2.text, "html.parser")
+        form = form_soup.find("form", {"name": "form"})
+        if form is None:
+            raise PortalFormatError("Suchformular des Registerportals nicht gefunden.")
+        action = urljoin(response2.url, form.get("action") or response2.url)
+        data = build_search_form_data(response2.text, params)
+        try:
+            response3 = self._request(
+                session,
+                "POST",
+                action,
+                data=data,
+                headers={"Referer": response2.url, "Origin": self.base_url},
+                timeout=max(self.timeout, 45),
+            )
+        except requests.RequestException as exc:
+            raise _TransientPortalError(str(exc)) from exc
+        if response3.status_code == 500:
+            raise PortalUnavailableError(
+                "Das Registerportal meldet einen internen Serverfehler (HTTP 500). Bitte die Suche "
+                "vereinfachen (z. B. Ort statt PLZ) oder später erneut versuchen."
+            )
+        if response3.status_code >= 500:
+            raise _TransientPortalError(f"HTTP {response3.status_code}")
+        if response3.status_code != 200:
+            raise PortalUnavailableError(
+                f"Suche fehlgeschlagen (HTTP {response3.status_code}). Möglicherweise wurde die Sitzung verworfen."
+            )
+        return response3
+
     def _search_once(self, params: dict[str, Any]) -> dict[str, Any]:
         session = self._new_session()
         try:
-            try:
-                response = self._request(session, "GET", self.base_url + "/", timeout=self.timeout)
-            except requests.RequestException as exc:
-                raise _TransientPortalError(str(exc)) from exc
-            if response.status_code >= 500:
-                raise _TransientPortalError(f"HTTP {response.status_code}")
-            if response.status_code != 200:
-                raise PortalUnavailableError(f"Registerportal nicht erreichbar (HTTP {response.status_code}).")
-            start_html = response.text
-            soup = BeautifulSoup(start_html, "html.parser")
-            nav_form = soup.find("form", {"name": "naviForm"})
-            if nav_form is None:
-                raise PortalFormatError("Navigationsformular des Registerportals nicht gefunden.")
+            response3 = self._open_results(session, params)
+            return parse_results(response3.text)
+        finally:
+            session.close()
 
-            nav_data = collect_form_defaults(nav_form)
-            nav_data["naviForm:erweiterteSucheLink"] = "naviForm:erweiterteSucheLink"
-            nav_data["target"] = "erweiterteSucheLink"
-            welcome_url = self.base_url + "/rp_web/welcome.xhtml"
-            try:
-                response2 = self._request(
-                    session,
-                    "POST",
-                    welcome_url,
-                    data=nav_data,
-                    headers={"Referer": response.url, "Origin": self.base_url},
-                    timeout=self.timeout,
-                )
-            except requests.RequestException as exc:
-                raise _TransientPortalError(str(exc)) from exc
-            if response2.status_code >= 500:
-                raise _TransientPortalError(f"HTTP {response2.status_code}")
-            if response2.status_code != 200:
-                raise PortalUnavailableError(
-                    f"Erweiterte Suche nicht erreichbar (HTTP {response2.status_code})."
-                )
-            if "Sitzungshinweis" in response2.text and "form:schlagwoerter" not in response2.text:
-                raise PortalUnavailableError("Das Registerportal hat die Sitzung verworfen. Bitte erneut versuchen.")
+    def fetch_document(
+        self, params: dict[str, Any], court: str, register_number: str, doc_type: str = "SI"
+    ) -> dict[str, Any]:
+        """Lädt ein Registerdokument (z. B. SI = Strukturierter Registerinhalt) als Bytes.
 
-            form_soup = BeautifulSoup(response2.text, "html.parser")
-            form = form_soup.find("form", {"name": "form"})
+        Führt zuerst eine Suche aus, wählt in der Trefferliste die Zeile mit passendem
+        Gericht + Registernummer und löst dort den Dokument-Link per Formular-POST aus.
+        """
+        last_error: Exception | None = None
+        for attempt in range(3):
+            try:
+                return self._fetch_document_once(params, court, register_number, doc_type)
+            except _TransientPortalError as exc:
+                last_error = exc
+                if attempt < 2:
+                    time.sleep(0.8 * (attempt + 1))
+        raise PortalUnavailableError(f"Netzwerkfehler zum Registerportal: {last_error}") from last_error
+
+    def _fetch_document_once(
+        self, params: dict[str, Any], court: str, register_number: str, doc_type: str
+    ) -> dict[str, Any]:
+        session = self._new_session()
+        try:
+            response3 = self._open_results(session, params)
+            soup = BeautifulSoup(response3.text, "html.parser")
+            form = soup.find("form", {"name": "ergebnissForm"})
             if form is None:
-                raise PortalFormatError("Suchformular des Registerportals nicht gefunden.")
-            action = urljoin(response2.url, form.get("action") or response2.url)
-            data = build_search_form_data(response2.text, params)
+                low = soup.get_text(" ", strip=True).lower()
+                if "keine treffer" in low or "keine ergebnisse" in low or "wurden keine" in low:
+                    raise PortalFormatError(
+                        "Der Verein wurde im Registerportal nicht gefunden (keine Treffer für die Detailabfrage)."
+                    )
+                raise PortalFormatError("Trefferformular des Registerportals nicht gefunden.")
+
+            target_court = _clean(court).casefold()
+            target_reg = normalize_register_number(register_number)
+            matched_row = None
+            for outer in soup.select("tr[data-ri]"):
+                table = outer.find("table", {"role": "grid"})
+                if table is None:
+                    continue
+                tbody = table.find("tbody") or table
+                rows = tbody.find_all("tr", recursive=False)
+                if not rows:
+                    continue
+                bold = rows[0].select_one(".fontWeightBold")
+                if bold is not None:
+                    reg_text = _clean(bold.get_text(" ", strip=True))
+                else:
+                    cells = rows[0].find_all(["td", "th"], recursive=False)
+                    reg_text = _clean(cells[0].get_text(" ", strip=True)) if cells else ""
+                try:
+                    row_court, row_reg, _ = split_register_text(reg_text)
+                except PortalFormatError:
+                    continue
+                if _clean(row_court).casefold() == target_court and normalize_register_number(row_reg) == target_reg:
+                    matched_row = outer
+                    break
+            if matched_row is None:
+                raise PortalFormatError("Der Verein wurde in der Trefferliste der Detailabfrage nicht gefunden.")
+
+            doc_link = None
+            for anchor in matched_row.select("a.dokumentList"):
+                if _clean(anchor.get_text(" ", strip=True)).upper() == doc_type.upper():
+                    doc_link = anchor
+                    break
+            if doc_link is None:
+                raise PortalFormatError(f"Dokument {doc_type} ist für diesen Eintrag nicht verfügbar.")
+
+            data = collect_form_defaults(form)
+            data.update(parse_document_submit_params(doc_link.get("onclick") or ""))
+            action = urljoin(response3.url, form.get("action") or response3.url)
             try:
-                response3 = self._request(
+                response4 = self._request(
                     session,
                     "POST",
                     action,
                     data=data,
-                    headers={"Referer": response2.url, "Origin": self.base_url},
-                    timeout=max(self.timeout, 45),
+                    headers={"Referer": response3.url, "Origin": self.base_url},
+                    timeout=max(self.timeout, 60),
                 )
             except requests.RequestException as exc:
                 raise _TransientPortalError(str(exc)) from exc
-            if response3.status_code == 500:
+            if response4.status_code == 500:
                 raise PortalUnavailableError(
-                    "Das Registerportal meldet einen internen Serverfehler (HTTP 500). Bitte die Suche "
-                    "vereinfachen (z. B. Ort statt PLZ) oder später erneut versuchen."
+                    "Das Registerportal meldet einen internen Serverfehler (HTTP 500) beim Dokumentabruf."
                 )
-            if response3.status_code >= 500:
-                raise _TransientPortalError(f"HTTP {response3.status_code}")
-            if response3.status_code != 200:
+            if response4.status_code >= 500:
+                raise _TransientPortalError(f"HTTP {response4.status_code}")
+            if response4.status_code != 200:
                 raise PortalUnavailableError(
-                    f"Suche fehlgeschlagen (HTTP {response3.status_code}). Möglicherweise wurde die Sitzung verworfen."
+                    f"Dokumentabruf fehlgeschlagen (HTTP {response4.status_code}). Möglicherweise wurde die Sitzung verworfen."
                 )
-            return parse_results(response3.text)
+            content_type = response4.headers.get("Content-Type", "")
+            if "html" in content_type.lower():
+                raise PortalFormatError(
+                    "Das Registerportal lieferte statt des Dokuments eine HTML-Seite (Sitzung abgelaufen?)."
+                )
+            disposition = response4.headers.get("Content-Disposition", "")
+            match = re.search(r'filename="?([^";]+)"?', disposition)
+            filename = match.group(1) if match else ""
+            return {
+                "doc_type": doc_type.upper(),
+                "filename": filename,
+                "content_type": content_type,
+                "content": response4.content,
+            }
         finally:
             session.close()
+
+
+def parse_document_submit_params(onclick: str) -> dict[str, str]:
+    """Liest PrimeFaces.addSubmitParam('ergebnissForm', {...})-Parameter aus einem Dokument-Link."""
+    match = re.search(r"addSubmitParam\('ergebnissForm',\{(.*?)\}\)", onclick or "", re.S)
+    if not match:
+        return {}
+    return {k: v for k, v in re.findall(r"'([^']+)':'([^']*)'", match.group(1))}

@@ -29,7 +29,7 @@
 set -Eeuo pipefail
 
 # ── Defaults / Metadaten ────────────────────────────────────────────────────
-INSTALLER_VERSION="1.0.0"
+INSTALLER_VERSION="1.1.0"
 APP_NAME="VereinsRadar"
 APP_SLUG="vereinsradar"
 SERVICE_NAME="vereinsradar"
@@ -807,7 +807,7 @@ PYTHONUNBUFFERED=1
 PYTHONDONTWRITEBYTECODE=1
 ENVEOF
 
-APP_VER=$(cd /opt/vereinsradar/backend && /opt/vereinsradar/.venv/bin/python -c 'import vereinsradar; print(vereinsradar.__version__)' 2>/dev/null || echo "1.0.0")
+APP_VER=$(cd /opt/vereinsradar/backend && /opt/vereinsradar/.venv/bin/python -c 'import vereinsradar; print(vereinsradar.__version__)' 2>/dev/null || echo "1.1.0")
 echo "$APP_VER" > /opt/vereinsradar/.version
 
 chown -R root:root /opt/vereinsradar
@@ -938,7 +938,7 @@ print_summary() {
   ct_ip=$(get_ct_ip "$CT_ID")
   if [[ -z "$ct_ip" ]]; then ct_ip="<IP-ADRESSE>"; fi
   installed_version=$(get_installed_version "$CT_ID" || true)
-  if [[ -z "$installed_version" ]]; then installed_version="1.0.0"; fi
+  if [[ -z "$installed_version" ]]; then installed_version="1.1.0"; fi
   storage_info=$(pct config "$CT_ID" 2>/dev/null \
     | awk -F': ' '/^rootfs/ {split($2, a, ":"); print a[1]; exit}' || true)
   if [[ -z "$storage_info" ]]; then storage_info="$CT_STORAGE"; fi

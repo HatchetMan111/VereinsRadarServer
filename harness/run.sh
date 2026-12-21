@@ -145,7 +145,7 @@ case "$cmd" in
         if [[ "$script" == *"setup-inner.sh"* ]]; then
           if [[ -f "$STATE/setup_fail" ]]; then echo "mock: setup-inner.sh fehlgeschlagen" >&2; exit 1; fi
           if [[ -f "$STATE/no_static" ]]; then rm -f "$STATE/$id.static"; else touch "$STATE/$id.static"; fi
-          echo "1.0.0" > "$STATE/$id.version"
+          echo "1.1.0" > "$STATE/$id.version"
           printf 'VR_PORT=%s\nVR_DATA_DIR=/var/lib/vereinsradar\nVR_DB_PATH=/var/lib/vereinsradar/vereinsradar.db\nVR_FRONTEND_DIST=/opt/vereinsradar/frontend/dist\n' "${PORT:-8793}" > "$STATE/$id.env"
           touch "$STATE/$id.service-active"
           echo "mock: setup-inner.sh ausgeführt (Port ${PORT:-?}, TZ ${TZ_NAME:-?}, Quelle ${SOURCE_TARBALL_URL:-?})"
@@ -511,7 +511,7 @@ assert_out "Web-UI/API antwortet im Container"
 assert_out "Vom Host erreichbar: http://10.120.5.201:8793 (HTTP 200)"
 assert_out "VereinsRadar ist bereit"
 assert_out "Web-UI:      http://10.120.5.201:8793"
-assert_out "VereinsRadar: v1.0.0 (HatchetMan111/VereinsRadarServer)"
+assert_out "VereinsRadar: v1.1.0 (HatchetMan111/VereinsRadarServer)"
 assert_out "Ressourcen:  2 vCPU, 2048 MB RAM, 8 GB Disk (local-lvm)"
 assert_out "Update:"
 assert_out "Deinstall:"
@@ -600,7 +600,7 @@ set -e
 assert_exit 0
 assert_out "Container:  200 (vereinsradar) – running"
 assert_out "Service:    vereinsradar läuft (Port 8793)"
-assert_out "Version:    VereinsRadar v1.0.0"
+assert_out "Version:    VereinsRadar v1.1.0"
 assert_out "Web-UI:     http://10.120.5.201:8793  (HTTP 200)"
 assert_out "Daten:      /var/lib/vereinsradar (512K)"
 
@@ -719,7 +719,7 @@ assert_calls 1 "pct exec 215 -- env PORT=9123"
 assert_calls 1 "TZ_NAME=Europe/Vienna"
 assert_out "http://192.168.1.50:9123"
 assert_out "Geheim123"
-assert_out "VereinsRadar: v1.0.0"
+assert_out "VereinsRadar: v1.1.0"
 assert_out "SSH-Public-Key wird in den Container installiert"
 
 t "J2 --privileged setzt unprivileged=0"

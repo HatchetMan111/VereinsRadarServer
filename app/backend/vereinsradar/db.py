@@ -123,6 +123,15 @@ CREATE TABLE IF NOT EXISTS auth_sessions (
     expires_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS verein_details (
+    verein_id INTEGER PRIMARY KEY,
+    fetched_at TEXT NOT NULL,
+    source TEXT NOT NULL DEFAULT 'SI',
+    filename TEXT NOT NULL DEFAULT '',
+    details_json TEXT NOT NULL DEFAULT '{}',
+    FOREIGN KEY (verein_id) REFERENCES vereine(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS zufi_cache (
     cache_key TEXT PRIMARY KEY,
     fetched_at TEXT NOT NULL,

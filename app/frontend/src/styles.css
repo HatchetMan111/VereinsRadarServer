@@ -4193,3 +4193,106 @@ code {
     line-height: 1.25;
   }
 }
+
+/* ── Registerdetails (SI-XML) ──────────────────────────────────────────── */
+.register-intro {
+  margin: 0;
+  line-height: 1.55;
+}
+.register-subsection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+.register-subsection h4 {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.officer-list,
+.entry-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.officer-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2, var(--surface));
+  min-width: 0;
+}
+.officer-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.officer-meta {
+  font-size: 0.76rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.entry-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--accent-soft);
+  min-width: 0;
+}
+.entry-col {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.entry-text {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.detail-extra {
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.register-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+.register-footer .detail-meta {
+  margin: 0;
+}
+.register-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.register-actions .btn {
+  flex: 0 1 auto;
+}
+@media (max-width: 420px) {
+  .register-actions .btn {
+    width: 100%;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+  }
+}

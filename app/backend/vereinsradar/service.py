@@ -10,7 +10,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from . import config, db, demo, portal
+from . import config, db, demo, details, portal
 from .db import get_int_setting, get_setting, load_json, parse_iso, set_setting, utcnow
 
 PORTAL_SEARCH_URL = portal.PORTAL_SEARCH_URL
@@ -55,9 +55,11 @@ def _quota_status(conn: Any, now: datetime | None = None) -> dict[str, Any]:
     now = now or datetime.now(timezone.utc)
     cutoff = (now - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     rows = conn.execute(
-        "SELECT ts FROM api_requests WHERE kind = 'portal_search' AND ts >= ? ORDER BY ts ASC", (cutoff,)
+        """SELECT ts, kind FROM api_requests
+           WHERE kind IN ('portal_search', 'portal_detail') AND ts >= ? ORDER BY ts ASC""",
+        (cutoff,),
     ).fetchall()
-    used = len(rows)
+    used = sum(config.DETAIL_QUOTA_COST if row["kind"] == "portal_detail" else 1 for row in rows)
     reset_at = None
     if rows:
         reset_at = (parse_iso(rows[0]["ts"]) + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -457,7 +459,125 @@ def get_verein(verein_id: int) -> dict[str, Any] | None:
         data["watch"] = dict(watch) if watch else None
         data["changes"] = [dict(c) for c in changes]
         data["snapshots"] = snapshots
+        details_row = conn.execute("SELECT * FROM verein_details WHERE verein_id = ?", (verein_id,)).fetchone()
+        if details_row is not None:
+            data["details"] = load_json(details_row["details_json"], {})
+            data["details_fetched_at"] = details_row["fetched_at"]
+            data["details_filename"] = details_row["filename"]
+        else:
+            data["details"] = None
+            data["details_fetched_at"] = None
+            data["details_filename"] = ""
         return data
+
+
+# ── Registerdetails (Strukturierter Registerinhalt / SI) ────────────────────
+
+def _details_response(
+    row: Any, details_data: dict[str, Any], fetched_at: str, filename: str, cached: bool, quota: dict[str, Any]
+) -> dict[str, Any]:
+    return {
+        "verein_id": row["id"],
+        "details": details_data,
+        "fetched_at": fetched_at,
+        "filename": filename,
+        "cached": cached,
+        "quota": quota,
+    }
+
+
+def fetch_verein_details(
+    verein_id: int,
+    *,
+    refresh: bool = False,
+    client: portal.PortalClient | None = None,
+) -> dict[str, Any]:
+    """Lädt den Strukturierten Registerinhalt (SI-XML) eines Vereins und cached ihn."""
+    now = datetime.now(timezone.utc)
+    ts = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    with db.db() as conn:
+        row = conn.execute("SELECT * FROM vereine WHERE id = ?", (verein_id,)).fetchone()
+        if row is None:
+            raise LookupError("Verein nicht gefunden.")
+        if row["is_demo"]:
+            raise SearchValidationError("Für Demo-Datensätze stehen keine Registerdetails zur Verfügung.")
+        cached_row = conn.execute("SELECT * FROM verein_details WHERE verein_id = ?", (verein_id,)).fetchone()
+        if cached_row is not None and not refresh:
+            try:
+                age = now - parse_iso(cached_row["fetched_at"])
+            except ValueError:
+                age = timedelta(days=999)
+            if age <= timedelta(hours=config.DEFAULT_DETAILS_TTL_HOURS):
+                return _details_response(
+                    row,
+                    load_json(cached_row["details_json"], {}),
+                    cached_row["fetched_at"],
+                    cached_row["filename"],
+                    True,
+                    _quota_status(conn, now),
+                )
+        quota = _quota_status(conn, now)
+        if quota["remaining"] < config.DETAIL_QUOTA_COST:
+            raise QuotaExceeded(quota)
+
+    if not row["name"] or not row["court"] or not row["register_number"]:
+        raise SearchValidationError("Für diesen Eintrag fehlen Name, Gericht oder Registernummer.")
+
+    court_code = portal.court_code_for(row["court"])
+    params = normalize_params(
+        {
+            "q": row["name"],
+            "mode": "all",
+            "include_deleted": True,
+            "state": row["state"] if row["state"] in portal.STATES else "",
+            "court": court_code,
+            "page_size": 100,
+        }
+    )
+
+    live_client = client or portal.PortalClient()
+    started = time.monotonic()
+    document: dict[str, Any] | None = None
+    parsed_details: dict[str, Any] | None = None
+    error: Exception | None = None
+    try:
+        document = live_client.fetch_document(params, row["court"], row["register_number"], "SI")
+        parsed_details = details.parse_si_xml(document["content"])
+        if not parsed_details.get("name") and not parsed_details.get("entries"):
+            raise portal.PortalFormatError("Der Registerinhalt (SI) enthielt keine verwertbaren Angaben.")
+    except ValueError as exc:
+        error = portal.PortalFormatError(str(exc))
+    except Exception as exc:
+        error = exc
+    duration_ms = int((time.monotonic() - started) * 1000)
+    filename = (document or {}).get("filename", "") or f"SI_{row['register_number'].replace(' ', '_')}.xml"
+    log_status = 200 if error is None else 0
+    log_detail = (
+        f"doc=SI officers={len((parsed_details or {}).get('officers', []))} entries={len((parsed_details or {}).get('entries', []))}"
+        if error is None
+        else str(error)[:300]
+    )
+    with db.db() as conn:
+        conn.execute(
+            "INSERT INTO api_requests(ts, kind, status, duration_ms, detail) VALUES (?, 'portal_detail', ?, ?, ?)",
+            (ts, log_status, duration_ms, log_detail),
+        )
+    if error is not None:
+        if isinstance(error, portal.PortalError):
+            raise error
+        raise portal.PortalUnavailableError(f"Unerwarteter Fehler beim Abruf der Registerdetails: {error}") from error
+
+    assert parsed_details is not None
+    with db.db() as conn:
+        conn.execute(
+            """INSERT INTO verein_details(verein_id, fetched_at, source, filename, details_json)
+               VALUES (?, ?, 'SI', ?, ?)
+               ON CONFLICT(verein_id) DO UPDATE SET fetched_at = excluded.fetched_at,
+                   source = excluded.source, filename = excluded.filename, details_json = excluded.details_json""",
+            (verein_id, ts, filename, json.dumps(parsed_details, ensure_ascii=False)),
+        )
+        return _details_response(row, parsed_details, ts, filename, False, _quota_status(conn, now))
 
 
 def update_notes(verein_id: int, note: str, tags: list[str] | None) -> dict[str, Any] | None:

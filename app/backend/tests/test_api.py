@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -27,10 +29,21 @@ class FakeClient:
     def __init__(self, results=None):
         self.results = results or [make_result()]
         self.calls = 0
+        self.document_calls = 0
 
     def search(self, params):
         self.calls += 1
         return {"results": self.results, "total_count": len(self.results), "total_is_exact": True, "truncated": False}
+
+    def fetch_document(self, params, court, register_number, doc_type="SI"):
+        self.document_calls += 1
+        fixture = Path(__file__).parent / "fixtures" / "vr_si_560070.xml"
+        return {
+            "doc_type": doc_type,
+            "filename": "SI_560070.xml",
+            "content_type": "application/xml",
+            "content": fixture.read_bytes(),
+        }
 
 
 @pytest.fixture()
@@ -124,6 +137,23 @@ def test_search_validation_and_flow(client):
     assert r.status_code == 200
     assert r.json()["note"] == "Notiz"
     assert r.json()["tags"] == ["Sport"]
+
+    # Registerdetails (SI) laden, cachen und im Profil ausliefern
+    assert client.get(f"/api/vereine/{vid}").json()["details"] is None
+    r = client.post(f"/api/vereine/{vid}/details", json={})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["cached"] is False
+    assert body["details"]["officers"][0]["name"] == "Reinhold Keller"
+    assert body["details"]["entry_count"] == 4
+    assert client.fake.document_calls == 1
+    r = client.post(f"/api/vereine/{vid}/details", json={"refresh": False})
+    assert r.status_code == 200 and r.json()["cached"] is True
+    assert client.fake.document_calls == 1
+    profile = client.get(f"/api/vereine/{vid}").json()
+    assert profile["details"]["statute_date"] == "2021-11-20"
+    assert profile["details_filename"] == "SI_560070.xml"
+    assert client.post("/api/vereine/99999/details", json={}).status_code == 404
 
     r = client.post("/api/watchlist", json={"verein_id": vid})
     assert r.status_code == 200

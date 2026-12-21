@@ -124,6 +124,10 @@ class NotesRequest(BaseModel):
     tags: list[str] = []
 
 
+class DetailsRequest(BaseModel):
+    refresh: bool = False
+
+
 class WatchRequest(BaseModel):
     verein_id: int
 
@@ -261,6 +265,24 @@ def verein_notes(verein_id: int, payload: NotesRequest) -> dict[str, Any]:
     if data is None:
         raise _error("not_found", "Verein nicht gefunden.", 404)
     return data
+
+
+@router.post("/vereine/{verein_id}/details")
+def verein_details(verein_id: int, payload: DetailsRequest) -> dict[str, Any]:
+    try:
+        return service.fetch_verein_details(verein_id, refresh=payload.refresh)
+    except LookupError as exc:
+        raise _error("not_found", str(exc), 404)
+    except service.SearchValidationError as exc:
+        raise _error("validation", str(exc), 400)
+    except service.QuotaExceeded as exc:
+        raise _error("quota_exceeded", str(exc), 429, {"quota": exc.quota})
+    except portal.PortalFormatError as exc:
+        raise _error("portal_format", str(exc), 502)
+    except portal.PortalUnavailableError as exc:
+        raise _error("portal_unavailable", str(exc), 502)
+    except portal.PortalError as exc:
+        raise _error("portal_error", str(exc), 502)
 
 
 @router.get("/watchlist")

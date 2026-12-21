@@ -2,7 +2,7 @@
 
 **Vereinsregister-Recherche für ganz Deutschland als One-Click-LXC für Proxmox VE.**
 
-VereinsRadar durchsucht das gemeinsame Registerportal der Länder ([handelsregister.de](https://www.handelsregister.de/)) in der Registerart **VR** – bundesweit nach Vereinsnamen, Schlagwörtern, **Ort** oder **Registergericht** (auch ohne Suchbegriff). Treffer zeigen Registergericht, Registernummer, Sitz, Status, Dokumentarten und Historie und werden lokal in SQLite gespeichert. Beobachtete Vereine werden automatisch auf Änderungen geprüft; Diagramme (ECharts) werten Bundesländer, Gerichte, Status und Suchverhalten aus. Dazu kommt ein **Gerichtsfinder**: PLZ eingeben → zuständiges Amtsgericht mit Kontakt und Leistungstexten (für Baden-Württemberg über den Zuständigkeitsfinder service-bw.de, PLZ→AGS über die OpenPLZ-API).
+VereinsRadar durchsucht das gemeinsame Registerportal der Länder ([handelsregister.de](https://www.handelsregister.de/)) in der Registerart **VR** – bundesweit nach Vereinsnamen, Schlagwörtern, **Ort** oder **Registergericht** (auch ohne Suchbegriff). Treffer zeigen Registergericht, Registernummer, Sitz, Status, Dokumentarten und Historie und werden lokal in SQLite gespeichert. Auf Knopfdruck lädt VereinsRadar zusätzlich die **Registerdetails** aus dem Strukturierten Registerinhalt (SI-XML): Vertretungsregelung, vertretungsberechtigte Personen, Satzungstermine und Eintragungstexte. Beobachtete Vereine werden automatisch auf Änderungen geprüft; Diagramme (ECharts) werten Bundesländer, Gerichte, Status und Suchverhalten aus. Dazu kommt ein **Gerichtsfinder**: PLZ eingeben → zuständiges Amtsgericht mit Kontakt und Leistungstexten (für Baden-Württemberg über den Zuständigkeitsfinder service-bw.de, PLZ→AGS über die OpenPLZ-API).
 
 | | |
 |---|---|
@@ -11,7 +11,7 @@ VereinsRadar durchsucht das gemeinsame Registerportal der Länder ([handelsregis
 | **Frontend** | React 18 + Vite + ECharts, wird beim Install im Container gebaut und von FastAPI ausgeliefert |
 | **Daten** | SQLite unter `/var/lib/vereinsradar/vereinsradar.db` (bleibt bei `--update` erhalten) |
 | **Datenquelle** | Registerportal handelsregister.de (Registerart VR, JSF/PrimeFaces-Parser); Gerichtsfinder: service-bw.de ZuFi-API + OpenPLZ-API (nur Baden-Württemberg) |
-| **Kontingent** | Eingebaute Drosselung + Cache: 20 Live-Suchen/h (≈ 60 HTTP-Anfragen, Portal-Limit: max. 60 Abrufe/h); max. 100 Treffer pro Suche (Portal-Limit) |
+| **Kontingent** | Eingebaute Drosselung + Cache: 20 Live-Suchen/h (≈ 60 HTTP-Anfragen, Portal-Limit: max. 60 Abrufe/h); Registerdetails kosten 2 Einheiten (Suche + Dokument-Download, 7 Tage Cache); max. 100 Treffer pro Suche (Portal-Limit) |
 | **Modi** | Install / `--update` / `--status` / `--uninstall` / `--debug` / `--non-interactive` |
 
 **Kein Vollbestand:** VereinsRadar lädt nicht „alle Vereine“ herunter (das verbietet die Nutzungsordnung des Portals und wäre mit dem 100-Treffer-Limit auch nicht praktikabel). Die lokale Datenbank wächst mit den Suchen und Beobachtungen.
@@ -68,6 +68,7 @@ Am Ende zeigt der Installer **URL**, Root-Passwort und die nächsten Schritte. B
 
 - **Vereinssuche im Registerportal (bundesweit, Registerart VR)**: Schlagwortsuche (alle Wörter / mindestens eins / exakter Vereinsname), ähnlich lautende Schlagwörter (Kölner Phonetik), auch gelöschte Einträge, Filter nach Bundesland, Registergericht, Registernummer, **Ort** – und Suche **ohne Suchbegriff** nur über Ort und/oder Gericht.
 - **Treffer & Vereinsprofil**: Registergericht, VR-Nummer, Sitz, Bundesland, Status, Dokumentarten (AD, CD, HD …), Historie (frühere Namen/Sitze), Notizen, Tags, Snapshots.
+- **Registerdetails (SI-XML)**: Im Vereinsprofil lädt „Registerdetails laden“ den aktuellen Registerinhalt als XJustiz-XML direkt vom Portal und zeigt: Vertretungsregelung, vertretungsberechtigte Personen (Name, Geburtsdatum, Wohnort), erste Satzung / letzte Satzungsänderung, letzte Eintragung, Anzahl und alle Eintragungstexte (Satzung, Vertretung, sonstige Rechtsverhältnisse) sowie einen Hinweis auf Auflösung/Liquidation. Der Abruf kostet 2 Quota-Einheiten und wird 7 Tage gecacht (Aktualisieren erzwingt einen neuen Abruf).
 - **100-Treffer-Hinweis**: Das Registerportal liefert maximal 100 Treffer pro Suche (keine Pagination). VereinsRadar kennzeichnet gekappte Ergebnisse deutlich und schlägt vor, die Suche über Ort, Bundesland, Gericht oder Suchbegriff einzugrenzen.
 - **Beobachtungsliste**: Vereine dauerhaft beobachten; automatischer Abgleich im Hintergrund (Standard: alle 24 h, quota-schonend, max. 2 pro Durchlauf); Änderungserkennung für Name, Sitz, Bundesland, Gericht, Nummer, Status, Dokumente und Historie mit Änderungsprotokoll.
 - **Gerichtsfinder**: PLZ → Gemeinde/AGS (OpenPLZ) → zuständiges Amtsgericht mit Anschrift, Telefon, E-Mail, Fax, EGVP und den Leistungstexten „Vereinsregister – Einsicht nehmen“ (service-bw.de, nur Baden-Württemberg). Dazu weitere Vereins-Leistungen aus dem ZuFi. Für andere Bundesländer: Hinweis + Link ins Registerportal.
@@ -85,8 +86,8 @@ VereinsRadar nutzt **keine offizielle API** – das Registerportal ist eine JSF/
 Wichtig:
 
 - Die **Nutzungsordnung des Registerportals** erlaubt **maximal 60 Abrufe pro Stunde** und untersagt **systematische Abrufe/Massenabfragen** sowie den Bezug von Registerdaten außerhalb des Einzelabrufs. VereinsRadar setzt deshalb:
-  - **Standard-Kontingent 20 Live-Suchen/Stunde** (jede Live-Suche ≈ 3 HTTP-Anfragen → ca. 60 Abrufe/h). In den Einstellungen sind 1–60 Live-Suchen/h konfigurierbar; eine Live-Suche erzeugt immer 3 Anfragen, also nicht dauerhaft auf 60 stellen.
-  - **24 h Cache** für identische Suchparameter (einstellbar 1–168 h). Cache-Treffer verbrauchen kein Kontingent.
+  - **Standard-Kontingent 20 Live-Suchen/Stunde** (jede Live-Suche ≈ 3 HTTP-Anfragen → ca. 60 Abrufe/h). In den Einstellungen sind 1–60 Live-Suchen/h konfigurierbar; eine Live-Suche erzeugt immer 3 Anfragen, also nicht dauerhaft auf 60 stellen. Ein Registerdetail-Abruf (Suche + SI-Download ≈ 4 HTTP-Anfragen) wird mit **2 Einheiten** gewertet.
+  - **24 h Cache** für identische Suchparameter (einstellbar 1–168 h), **7 Tage Cache** für Registerdetails. Cache-Treffer verbrauchen kein Kontingent.
   - **Watchlist-Prüfung** gestaffelt im Hintergrund (Standard alle 24 h, max. 2 Vereine pro Durchlauf, stoppt bei erschöpftem Kontingent).
   - **Kein Vollcrawl / keine Massenabfrage**: Es gibt bewusst keine Funktion „alle Vereine herunterladen“.
 - **Portal-Limits, die VereinsRadar abbildet**:
@@ -95,7 +96,8 @@ Wichtig:
   - **PLZ-Filter** liefert in Kombination mit VR ohne Suchbegriff einen internen Serverfehler (HTTP 500) und wird deshalb nicht angeboten – bitte den Ort verwenden.
   - **Registernummer-Suche** ist nur zusammen mit weiteren Kriterien zuverlässig; die Watchlist-Prüfung sucht daher standardmäßig über den Vereinsnamen (+ Bundesland, inkl. gelöschter Einträge) und ordnet Treffer über Gericht + VR-Nummer zu.
 - **Haftungshinweis**: Daten können veraltet oder unvollständig sein; maßgeblich ist der amtliche Registereintrag. VereinsRadar ist keine Rechts- oder Steuerberatung. Vorstandsdaten sind personenbezogen – Daten nur für den eigenen Recherchezweck verwenden und nicht öffentlich weiterverbreiten.
-- **Dokumente** (AD, CD, HD, DK, UT, VÖ, SI …) werden nur als Liste erfasst; der eigentliche Dokumentabruf/PDF-Download erfolgt im Registerportal.
+- **Was das Register öffentlich macht**: Nach § 64 BGB sind Name, Sitz, Tag der Errichtung der Satzung, Mitglieder des Vorstands und ihre Vertretungsmacht zwingend einzutragen; § 79 BGB gewährt jedermann Einsicht in das Register und die eingereichten Dokumente. Das Portal liefert dazu den **Strukturierten Registerinhalt (SI-XML, XJustiz 3.6.2)** mit Vertretungsregelung, vertretungsberechtigten Personen (Name, Geburtsdatum, Wohnort), Satzungsdaten, letzter Eintragung und allen Eintragungstexten; AD/CD/HD sind PDF-Adrucke desselben Inhalts. **Nicht** im Register: Mitgliederzahlen, Beiträge, Finanzen, Satzungsvolltext, Kontaktdaten oder Webseite. Die Eintragungstexte nennt das Portal in der Transparenz-Pflicht selbst (nur Anzeige im Profil, keine Weitergabe).
+- **Dokumente**: AD, CD, HD, DK, UT, VÖ werden nur als Liste erfasst; heruntergeladen wird ausschließlich das SI-XML auf ausdrücklichen Klick (kein PDF-Abruf, kein Massenabruf).
 
 ---
 
@@ -180,7 +182,7 @@ Bei `--update` wird der Port aus `/opt/vereinsradar/.env.runtime` gelesen (sofer
 
 1. **URL öffnen**: `http://<CT-IP>:8793` → Admin-Passwort festlegen (min. 8 Zeichen).
 2. **Vereinssuche**: Vereinsname oder Schlagwort eingeben, z. B. „Schützenverein“ – oder nur Ort (z. B. „Tauberbischofsheim“) und Bundesland wählen. Erweiterte Filter (Gericht, Registernummer, Modus, gelöschte) über „Erweiterte Filter“.
-3. **Details & Beobachten**: In der Trefferliste „Details“ öffnen (Notizen/Tags, Historie, Dokumente, Änderungen) und „Beobachten“ aktivieren.
+3. **Details & Beobachten**: In der Trefferliste „Details“ öffnen (Notizen/Tags, Historie, Dokumente, Änderungen) und „Beobachten“ aktivieren. Unter „Registerdetails“ lädt ein Klick Vertretungsregelung, Vorstand, Satzungstermine und Eintragungstexte aus dem SI-XML (2 Quota-Einheiten, 7 Tage gecacht).
 4. **Gerichtsfinder**: PLZ eingeben (z. B. `97941`) → zuständiges Amtsgericht mit Kontakt; Button „Vereine in … suchen“ springt direkt zur Ortssuche.
 5. **Watchlist**: Beobachtete Vereine werden automatisch geprüft; „Jetzt prüfen“ erzwingt eine Live-Abfrage (verbraucht 1 Kontingent-Einheit). Änderungen erscheinen im Änderungsprotokoll.
 6. **Auswertung**: Diagramme zu 7/30/90 Tagen, Export als CSV/JSON.
@@ -229,7 +231,7 @@ pct enter <CTID>
 - **Ort-Filter unscharf**: Ohne Bundesland können Treffer aus anderen Ländern auftauchen – deshalb Bundesland mitwählen. PLZ-Filter funktioniert in VR nicht (HTTP 500) und ist ausgeblendet.
 - **Watchlist-Prüfung**: Für die Änderungserkennung wird der Verein per Namenssuche (+ Bundesland, inkl. gelöschter) live abgefragt und über Gericht + VR-Nummer zugeordnet. Ändert sich der Name, kann der Verein als „nicht gefunden“ gemeldet werden; die Zuordnung bleibt über die gespeicherte Identität erhalten.
 - **Gerichtsfinder nur Baden-Württemberg**: Der ZuFi des Landes BW deckt nur BW ab. Andere Bundesländer haben eigene Zuständigkeitsfinder – dort verweist VereinsRadar auf das Registerportal.
-- **Dokumente/PDF**: In v1 nur Dokumentarten als Liste; kein PDF-Abruf.
+- **Dokumente/PDF**: AD/CD/HD werden nicht als PDF heruntergeladen – nur das SI-XML (Registerdetails) auf Knopfdruck. Klappt der SI-Abruf bei einem Eintrag nicht (z. B. weil das Portal den Verein in der Trefferliste nicht exakt findet), bleibt das Profil nutzbar; die Meldung erscheint im Drawer. Für den vollständigen PDF-Abdruck den Link „Im Registerportal öffnen“ nutzen.
 - **LXC**: Debian-Template erforderlich (systemd), `nesting=1,keyctl=1` werden gesetzt; kein Docker, keine GPU nötig. Node.js wird nur für den Build im Installer benötigt, nicht zur Laufzeit.
 - **Single-Admin**: Ein Admin-Passwort, keine Mehrbenutzerverwaltung.
 
@@ -239,7 +241,7 @@ pct enter <CTID>
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m pytest` (Backend) | **35 passed** – Parser (echte VR-HTML-Fixture inkl. 100er-Kappung & „früher Amtsgericht …“), Formular-Mapping, ZuFi/OpenPLZ, Rate-Limit/Cache, Watchlist-Diff, Stats, Export, Auth, API (TestClient) |
+| `python3 -m pytest` (Backend) | **41 passed** – Parser (echte VR-HTML-Fixture inkl. 100er-Kappung & „früher Amtsgericht …“), Formular-Mapping, SI-XML-Parser (echte Aero-Club-XJustiz-Fixture), Registerdetails (Cache, Quota-Gewichtung, Fehlerpfade), ZuFi/OpenPLZ, Rate-Limit/Cache, Watchlist-Diff, Stats, Export, Auth, API (TestClient) |
 | `bash harness/run.sh` (Mock-Harness) | **221 passed** – CLI/Validierung, Happy Path, Storage/Template-Wahl (arch-bewusst), Idempotenz, `--force`, `--update` (Port-Erhalt), `--status`, `--uninstall`, DNS-Fallback, Fehlerkette, explizite Optionen, belegte IDs |
 | `bash -n` / `shellcheck -S warning install/vereinsradar.sh` | grün |
 | Live-Portal-Smoke-Test | `VR + Ort Tauberbischofsheim + BW` → 100 Treffer (gekappt), `Schlagwort „Aero Club“` → 100 Treffer, Parsing ok |
@@ -276,7 +278,7 @@ npm run build      # Produktions-Build nach dist/
 Projektstruktur:
 
 ```
-app/backend/vereinsradar/   FastAPI-App: portal.py (Client/Parser), zufi.py (Gerichtsfinder), service.py, db.py, auth.py, demo.py, main.py, data/courts.json
+app/backend/vereinsradar/   FastAPI-App: portal.py (Client/Parser + Dokumentabruf), details.py (SI-XML-Parser), zufi.py (Gerichtsfinder), service.py, db.py, auth.py, demo.py, main.py, data/courts.json
 app/backend/tests/          pytest + HTML/JSON-Fixtures
 app/frontend/src/           React + ECharts (pages/, components/, charts.js, styles.css)
 deploy/vereinsradar.service systemd-Unit

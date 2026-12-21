@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 # Layout: .../backend/vereinsradar/config.py -> APP_ROOT ist .../app (Repo) bzw. /opt/vereinsradar (CT)
 BASE_DIR = Path(__file__).resolve().parent
@@ -29,6 +29,10 @@ DEFAULT_QUOTA_PER_HOUR = max(1, min(60, _int_env("VR_QUOTA_PER_HOUR", 20)))
 MAX_QUOTA_PER_HOUR = 60
 DEFAULT_CACHE_TTL_HOURS = max(1, min(168, _int_env("VR_CACHE_TTL_HOURS", 24)))
 DEFAULT_WATCH_INTERVAL_HOURS = max(1, min(168, _int_env("VR_WATCH_INTERVAL_HOURS", 24)))
+# Registerdetails (SI-XML) ändern sich selten -> 7 Tage Cache
+DEFAULT_DETAILS_TTL_HOURS = max(1, min(720, _int_env("VR_DETAILS_TTL_HOURS", 168)))
+# Ein Detailabruf = Suche + Dokument-Download, wird mit 2 Quota-Einheiten gewertet
+DETAIL_QUOTA_COST = 2
 
 PORTAL_BASE = os.environ.get("VR_PORTAL_BASE", "https://www.handelsregister.de")
 PORTAL_TIMEOUT = float(os.environ.get("VR_PORTAL_TIMEOUT", "30"))

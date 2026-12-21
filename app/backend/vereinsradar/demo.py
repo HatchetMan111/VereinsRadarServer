@@ -77,6 +77,7 @@ def clear_demo() -> None:
         demo_ids = "SELECT id FROM vereine WHERE is_demo = 1"
         conn.execute(f"DELETE FROM changes WHERE verein_id IN ({demo_ids})")
         conn.execute(f"DELETE FROM notes WHERE verein_id IN ({demo_ids})")
+        conn.execute(f"DELETE FROM verein_details WHERE verein_id IN ({demo_ids})")
         conn.execute(f"DELETE FROM watchlist WHERE verein_id IN ({demo_ids})")
         conn.execute(f"DELETE FROM verein_snapshots WHERE verein_id IN ({demo_ids})")
         conn.execute(
